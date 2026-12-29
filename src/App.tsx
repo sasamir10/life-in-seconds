@@ -21,7 +21,7 @@ import {
 
 import { AnimatedNumber } from "@/components/counter/animated-number";
 import { formatDhakaDate, getBirthDate } from "@/lib/date-utils";
-import { motion, useReducedMotion } from "motion/react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 
 const weekdays = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
@@ -33,6 +33,23 @@ function App() {
 
     const prefersReducedMotion = useReducedMotion();
     const reduceMotion = prefersReducedMotion ?? false;
+
+    const calendarVariants = {
+        enter: (direction: number) => ({
+            opacity: reduceMotion ? 1 : 0,
+            x: reduceMotion || direction === 0 ? 0 : direction > 0 ? 28 : -28,
+        }),
+
+        center: {
+            opacity: 1,
+            x: 0,
+        },
+
+        exit: (direction: number) => ({
+            opacity: reduceMotion ? 1 : 0,
+            x: reduceMotion || direction === 0 ? 0 : direction > 0 ? -28 : 28,
+        }),
+    };
 
     const pageVariants = {
         hidden: {},
@@ -65,6 +82,10 @@ function App() {
             month: current.month,
         };
     });
+
+    const [calendarDirection, setCalendarDirection] = useState(0);
+
+    const [selectedDate, setSelectedDate] = useState<string | null>(null);
 
     const now = new Date();
 
@@ -110,12 +131,18 @@ function App() {
     ];
 
     function navigateMonth(offset: number) {
+        setCalendarDirection(offset);
+        setSelectedDate(null);
+
         setSelectedMonth((current) =>
             getAdjacentCalendarMonth(current.year, current.month, offset),
         );
     }
 
     function goToCurrentMonth() {
+        setCalendarDirection(0);
+        setSelectedDate(null);
+
         setSelectedMonth({
             year: currentMonth.year,
             month: currentMonth.month,
@@ -222,8 +249,14 @@ function App() {
                             const Icon = stat.icon;
 
                             return (
-                                <div
+                                <motion.div
                                     key={stat.label}
+                                    whileHover={
+                                        reduceMotion
+                                            ? undefined
+                                            : { y: -4, scale: 1.02 }
+                                    }
+                                    transition={{ duration: 0.2 }}
                                     className="rounded-xl border border-border bg-card p-5"
                                 >
                                     <div className="mb-4 flex size-10 items-center justify-center rounded-lg bg-primary/10 text-primary">
@@ -237,7 +270,7 @@ function App() {
                                     <p className="mt-2 font-mono text-2xl font-semibold tabular-nums">
                                         {numberFormatter.format(stat.value)}
                                     </p>
-                                </div>
+                                </motion.div>
                             );
                         })}
                     </div>
@@ -260,37 +293,83 @@ function App() {
                         </div>
 
                         <div className="flex items-center gap-2">
-                            <button
+                            <motion.button
                                 type="button"
                                 onClick={() => navigateMonth(-1)}
                                 aria-label="Previous month"
+                                whileHover={
+                                    reduceMotion ? undefined : { scale: 1.08 }
+                                }
+                                whileTap={
+                                    reduceMotion ? undefined : { scale: 0.94 }
+                                }
+                                transition={{ duration: 0.15 }}
                                 className="rounded-lg border border-border p-2 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
                             >
                                 <ArrowLeft size={17} />
-                            </button>
+                            </motion.button>
 
                             <span className="min-w-32 text-center text-sm font-medium">
-                                {calendar.monthName}
+                                <AnimatePresence mode="wait" initial={false}>
+                                    <motion.span
+                                        key={calendar.monthName}
+                                        initial={
+                                            reduceMotion
+                                                ? false
+                                                : { opacity: 0, y: 6 }
+                                        }
+                                        animate={{ opacity: 1, y: 0 }}
+                                        exit={
+                                            reduceMotion
+                                                ? { opacity: 1 }
+                                                : { opacity: 0, y: -6 }
+                                        }
+                                        transition={{
+                                            duration: reduceMotion ? 0 : 0.18,
+                                        }}
+                                        className="inline-block"
+                                    >
+                                        {calendar.monthName}
+                                    </motion.span>
+                                </AnimatePresence>
                             </span>
 
-                            <button
+                            <motion.button
                                 type="button"
                                 onClick={() => navigateMonth(1)}
                                 aria-label="Next month"
+                                whileHover={
+                                    reduceMotion ? undefined : { scale: 1.08 }
+                                }
+                                whileTap={
+                                    reduceMotion ? undefined : { scale: 0.94 }
+                                }
+                                transition={{ duration: 0.15 }}
                                 className="rounded-lg border border-border p-2 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
                             >
                                 <ArrowRight size={17} />
-                            </button>
+                            </motion.button>
 
-                            <button
+                            <motion.button
                                 type="button"
                                 onClick={goToCurrentMonth}
                                 disabled={isCurrentMonth}
                                 aria-label="Go to current month"
+                                whileHover={
+                                    reduceMotion || isCurrentMonth
+                                        ? undefined
+                                        : { scale: 1.08 }
+                                }
+                                whileTap={
+                                    reduceMotion || isCurrentMonth
+                                        ? undefined
+                                        : { scale: 0.94 }
+                                }
+                                transition={{ duration: 0.15 }}
                                 className="ml-1 rounded-lg border border-border p-2 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
                             >
                                 <RotateCcw size={16} />
-                            </button>
+                            </motion.button>
                         </div>
                     </div>
 
@@ -313,50 +392,99 @@ function App() {
                     </div>
 
                     {/* Weekday Labels */}
-                    <div className="grid grid-cols-7 gap-2 text-center">
-                        {weekdays.map((day) => (
-                            <div
-                                key={day}
-                                className="py-2 text-xs font-medium text-muted-foreground"
-                            >
-                                {day}
-                            </div>
-                        ))}
 
-                        {/* Calendar Days */}
-                        {calendar.days.map((day, index) => {
-                            if (day.status === "empty") {
-                                return (
-                                    <div
-                                        key={`empty-${index}`}
-                                        className="aspect-square"
-                                        aria-hidden="true"
-                                    />
-                                );
-                            }
-
-                            const dayStyles = {
-                                past: "text-muted-foreground line-through decoration-muted-foreground/70",
-                                today: "bg-primary font-semibold text-primary-foreground shadow-[0_0_20px_rgba(167,139,250,0.15)]",
-                                future: "text-foreground hover:bg-accent",
-                                empty: "",
-                            };
-
-                            return (
+                    <AnimatePresence
+                        mode="wait"
+                        initial={false}
+                        custom={calendarDirection}
+                    >
+                        <motion.div
+                            key={`${calendar.year}-${calendar.month}`}
+                            custom={calendarDirection}
+                            variants={calendarVariants}
+                            initial="enter"
+                            animate="center"
+                            exit="exit"
+                            transition={{
+                                duration: reduceMotion ? 0 : 0.24,
+                                ease: "easeInOut",
+                            }}
+                            className="grid grid-cols-7 gap-2 text-center"
+                        >
+                            {/* Weekday Labels */}
+                            {weekdays.map((day) => (
                                 <div
-                                    key={day.dateKey}
-                                    aria-current={
-                                        day.status === "today"
-                                            ? "date"
-                                            : undefined
-                                    }
-                                    className={`flex aspect-square items-center justify-center rounded-lg text-sm transition-colors ${dayStyles[day.status]}`}
+                                    key={day}
+                                    className="py-2 text-xs font-medium text-muted-foreground"
                                 >
-                                    {day.day}
+                                    {day}
                                 </div>
-                            );
-                        })}
-                    </div>
+                            ))}
+
+                            {/* Calendar Days */}
+                            {calendar.days.map((day, index) => {
+                                if (day.status === "empty") {
+                                    return (
+                                        <div
+                                            key={`empty-${index}`}
+                                            className="aspect-square"
+                                            aria-hidden="true"
+                                        />
+                                    );
+                                }
+
+                                const isSelected = selectedDate === day.dateKey;
+
+                                const dayStyles = {
+                                    past: "text-muted-foreground line-through decoration-muted-foreground/70",
+                                    today: "bg-primary font-semibold text-primary-foreground shadow-[0_0_20px_rgba(167,139,250,0.15)]",
+                                    future: "text-foreground hover:bg-accent",
+                                    empty: "",
+                                };
+
+                                return (
+                                    <motion.button
+                                        key={day.dateKey}
+                                        type="button"
+                                        onClick={() =>
+                                            setSelectedDate(day.dateKey)
+                                        }
+                                        aria-label={`${day.dateKey}, ${day.status}`}
+                                        aria-current={
+                                            day.status === "today"
+                                                ? "date"
+                                                : undefined
+                                        }
+                                        aria-pressed={isSelected}
+                                        whileHover={
+                                            reduceMotion
+                                                ? undefined
+                                                : { scale: 1.05 }
+                                        }
+                                        whileTap={
+                                            reduceMotion
+                                                ? undefined
+                                                : { scale: 0.94 }
+                                        }
+                                        transition={{
+                                            type: "spring",
+                                            stiffness: 380,
+                                            damping: 24,
+                                        }}
+                                        className={`flex aspect-square w-full items-center justify-center rounded-lg text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
+                                            dayStyles[day.status]
+                                        } ${
+                                            isSelected
+                                                ? "ring-2 ring-primary ring-offset-2 ring-offset-card"
+                                                : ""
+                                        }`}
+                                    >
+                                        {day.day}
+                                    </motion.button>
+                                );
+                            })}
+                        </motion.div>
+                    </AnimatePresence>
                 </motion.section>
 
                 {/* Footer */}

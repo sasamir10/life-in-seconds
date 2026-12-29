@@ -10,6 +10,10 @@ import {
     RotateCcw,
 } from "lucide-react";
 
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+
+import { AnimatedNumber } from "@/components/counter/animated-number";
+
 import { useLiveAge } from "@/hooks/use-live-age";
 import { useLiveStatistics } from "@/hooks/use-live-statistics";
 
@@ -19,9 +23,7 @@ import {
     getCurrentCalendarMonth,
 } from "@/lib/calendar-utils";
 
-import { AnimatedNumber } from "@/components/counter/animated-number";
 import { formatDhakaDate, getBirthDate } from "@/lib/date-utils";
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 
 const weekdays = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
@@ -34,22 +36,33 @@ function App() {
     const prefersReducedMotion = useReducedMotion();
     const reduceMotion = prefersReducedMotion ?? false;
 
-    const calendarVariants = {
-        enter: (direction: number) => ({
-            opacity: reduceMotion ? 1 : 0,
-            x: reduceMotion || direction === 0 ? 0 : direction > 0 ? 28 : -28,
-        }),
+    const [selectedMonth, setSelectedMonth] = useState(() => {
+        const current = getCurrentCalendarMonth();
 
-        center: {
-            opacity: 1,
-            x: 0,
-        },
+        return {
+            year: current.year,
+            month: current.month,
+        };
+    });
 
-        exit: (direction: number) => ({
-            opacity: reduceMotion ? 1 : 0,
-            x: reduceMotion || direction === 0 ? 0 : direction > 0 ? -28 : 28,
-        }),
-    };
+    const [calendarDirection, setCalendarDirection] = useState(0);
+    const [selectedDate, setSelectedDate] = useState<string | null>(null);
+
+    const now = new Date();
+
+    const currentMonth = getCurrentCalendarMonth(now);
+
+    const calendar = getCalendarMonthData(
+        selectedMonth.year,
+        selectedMonth.month,
+        now,
+    );
+
+    const isCurrentMonth =
+        selectedMonth.year === currentMonth.year &&
+        selectedMonth.month === currentMonth.month;
+
+    const birthDateLabel = formatDhakaDate(getBirthDate(), "MMMM d, yyyy");
 
     const pageVariants = {
         hidden: {},
@@ -74,34 +87,23 @@ function App() {
             },
         },
     };
-    const [selectedMonth, setSelectedMonth] = useState(() => {
-        const current = getCurrentCalendarMonth();
 
-        return {
-            year: current.year,
-            month: current.month,
-        };
-    });
+    const calendarVariants = {
+        enter: (direction: number) => ({
+            opacity: reduceMotion ? 1 : 0,
+            x: reduceMotion || direction === 0 ? 0 : direction > 0 ? 28 : -28,
+        }),
 
-    const [calendarDirection, setCalendarDirection] = useState(0);
+        center: {
+            opacity: 1,
+            x: 0,
+        },
 
-    const [selectedDate, setSelectedDate] = useState<string | null>(null);
-
-    const now = new Date();
-
-    const currentMonth = getCurrentCalendarMonth(now);
-
-    const calendar = getCalendarMonthData(
-        selectedMonth.year,
-        selectedMonth.month,
-        now,
-    );
-
-    const isCurrentMonth =
-        selectedMonth.year === currentMonth.year &&
-        selectedMonth.month === currentMonth.month;
-
-    const birthDateLabel = formatDhakaDate(getBirthDate(), "MMMM d, yyyy");
+        exit: (direction: number) => ({
+            opacity: reduceMotion ? 1 : 0,
+            x: reduceMotion || direction === 0 ? 0 : direction > 0 ? -28 : 28,
+        }),
+    };
 
     const ageUnits = [
         { label: "Years", value: age.years },
@@ -150,9 +152,9 @@ function App() {
     }
 
     return (
-        <main className="min-h-screen bg-background px-4 py-6 sm:px-8 lg:px-12">
+        <main className="min-h-screen w-full bg-background px-4 py-5 sm:px-8 sm:py-6 lg:px-12">
             <motion.div
-                className="mx-auto max-w-6xl"
+                className="mx-auto w-full min-w-0 max-w-6xl"
                 variants={pageVariants}
                 initial={reduceMotion ? "visible" : "hidden"}
                 animate="visible"
@@ -160,10 +162,10 @@ function App() {
                 {/* Header */}
                 <motion.header
                     variants={sectionVariants}
-                    className="flex items-center justify-between border-b border-border pb-6"
+                    className="flex flex-col gap-4 border-b border-border pb-6 sm:flex-row sm:items-center sm:justify-between"
                 >
                     <div className="flex items-center gap-3">
-                        <div className="flex size-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                        <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
                             <Hourglass size={21} />
                         </div>
 
@@ -178,7 +180,7 @@ function App() {
                         </div>
                     </div>
 
-                    <div className="hidden text-right sm:block">
+                    <div className="text-left sm:text-right">
                         <p className="text-xs text-muted-foreground">
                             Your journey began
                         </p>
@@ -192,17 +194,17 @@ function App() {
                 {/* Live Age Counter */}
                 <motion.section
                     variants={sectionVariants}
-                    className="py-12 text-center sm:py-16"
+                    className="py-10 text-center sm:py-16"
                 >
                     <p className="mb-3 text-sm font-medium uppercase tracking-[0.2em] text-primary">
                         Your life journey
                     </p>
 
-                    <h2 className="mb-10 text-3xl font-semibold tracking-tight sm:text-4xl">
+                    <h2 className="mb-8 text-2xl font-semibold tracking-tight sm:mb-10 sm:text-4xl">
                         Every moment counts.
                     </h2>
 
-                    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+                    <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3 lg:grid-cols-6">
                         {ageUnits.map((unit) => (
                             <motion.div
                                 key={unit.label}
@@ -212,12 +214,12 @@ function App() {
                                         : { y: -4, scale: 1.02 }
                                 }
                                 transition={{ duration: 0.2 }}
-                                className="rounded-xl border border-border bg-card px-3 py-6 transition-colors hover:border-primary/40"
+                                className="rounded-xl border border-border bg-card px-2 py-5 transition-colors hover:border-primary/40 sm:px-3 sm:py-6"
                             >
                                 <AnimatedNumber
                                     value={unit.value}
                                     label={`${unit.value} ${unit.label}`}
-                                    className="font-mono text-3xl font-semibold tabular-nums tracking-tight text-primary sm:text-4xl"
+                                    className="font-mono text-2xl font-semibold tabular-nums tracking-tight text-primary sm:text-3xl lg:text-4xl"
                                 />
 
                                 <p className="mt-2 text-xs font-medium uppercase tracking-wider text-muted-foreground">
@@ -244,7 +246,7 @@ function App() {
                         </p>
                     </div>
 
-                    <div className="grid gap-4 sm:grid-cols-3">
+                    <div className="grid gap-3 sm:grid-cols-3 sm:gap-4">
                         {statistics.map((stat) => {
                             const Icon = stat.icon;
 
@@ -257,7 +259,7 @@ function App() {
                                             : { y: -4, scale: 1.02 }
                                     }
                                     transition={{ duration: 0.2 }}
-                                    className="rounded-xl border border-border bg-card p-5"
+                                    className="rounded-xl border border-border bg-card p-5 transition-colors hover:border-primary/40"
                                 >
                                     <div className="mb-4 flex size-10 items-center justify-center rounded-lg bg-primary/10 text-primary">
                                         <Icon size={19} />
@@ -267,7 +269,7 @@ function App() {
                                         {stat.label}
                                     </p>
 
-                                    <p className="mt-2 font-mono text-2xl font-semibold tabular-nums">
+                                    <p className="mt-2 font-mono text-xl font-semibold tabular-nums sm:text-2xl">
                                         {numberFormatter.format(stat.value)}
                                     </p>
                                 </motion.div>
@@ -279,7 +281,7 @@ function App() {
                 {/* Monthly Calendar */}
                 <motion.section
                     variants={sectionVariants}
-                    className="mb-12 rounded-xl border border-border bg-card p-5 sm:p-7"
+                    className="mb-12 rounded-xl border border-border bg-card p-4 sm:p-7"
                 >
                     <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                         <div>
@@ -292,7 +294,8 @@ function App() {
                             </p>
                         </div>
 
-                        <div className="flex items-center gap-2">
+                        {/* Calendar Navigation */}
+                        <div className="flex w-full items-center justify-between gap-2 sm:w-auto sm:justify-start">
                             <motion.button
                                 type="button"
                                 onClick={() => navigateMonth(-1)}
@@ -309,7 +312,8 @@ function App() {
                                 <ArrowLeft size={17} />
                             </motion.button>
 
-                            <span className="min-w-32 text-center text-sm font-medium">
+                            {/* Animated Month Title */}
+                            <span className="min-w-0 flex-1 text-center text-sm font-medium sm:min-w-32 sm:flex-none">
                                 <AnimatePresence mode="wait" initial={false}>
                                     <motion.span
                                         key={calendar.monthName}
@@ -391,8 +395,7 @@ function App() {
                         </div>
                     </div>
 
-                    {/* Weekday Labels */}
-
+                    {/* Animated Calendar Grid */}
                     <AnimatePresence
                         mode="wait"
                         initial={false}
@@ -409,13 +412,13 @@ function App() {
                                 duration: reduceMotion ? 0 : 0.24,
                                 ease: "easeInOut",
                             }}
-                            className="grid grid-cols-7 gap-2 text-center"
+                            className="grid grid-cols-7 gap-1 text-center sm:gap-2"
                         >
                             {/* Weekday Labels */}
                             {weekdays.map((day) => (
                                 <div
                                     key={day}
-                                    className="py-2 text-xs font-medium text-muted-foreground"
+                                    className="py-1.5 text-[11px] font-medium text-muted-foreground sm:py-2 sm:text-xs"
                                 >
                                     {day}
                                 </div>
@@ -471,7 +474,7 @@ function App() {
                                             stiffness: 380,
                                             damping: 24,
                                         }}
-                                        className={`flex aspect-square w-full items-center justify-center rounded-lg text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
+                                        className={`flex aspect-square w-full items-center justify-center rounded-lg text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary sm:text-sm ${
                                             dayStyles[day.status]
                                         } ${
                                             isSelected
@@ -490,7 +493,7 @@ function App() {
                 {/* Footer */}
                 <motion.footer
                     variants={sectionVariants}
-                    className="flex flex-col items-center justify-between gap-3 border-t border-border py-6 text-xs text-muted-foreground sm:flex-row"
+                    className="flex flex-col items-center justify-between gap-3 border-t border-border py-6 text-center text-xs text-muted-foreground sm:flex-row sm:text-left"
                 >
                     <p>Life in Seconds — Make every second meaningful.</p>
 

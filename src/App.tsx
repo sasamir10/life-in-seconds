@@ -20,6 +20,7 @@ import {
 } from "@/lib/calendar-utils";
 
 import { formatDhakaDate, getBirthDate } from "@/lib/date-utils";
+import { motion, useReducedMotion } from "motion/react";
 
 const weekdays = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
@@ -29,6 +30,32 @@ function App() {
     const age = useLiveAge();
     const stats = useLiveStatistics();
 
+    const prefersReducedMotion = useReducedMotion();
+    const reduceMotion = prefersReducedMotion ?? false;
+
+    const pageVariants = {
+        hidden: {},
+        visible: {
+            transition: {
+                staggerChildren: reduceMotion ? 0 : 0.08,
+            },
+        },
+    };
+
+    const sectionVariants = {
+        hidden: {
+            opacity: 0,
+            y: reduceMotion ? 0 : 16,
+        },
+        visible: {
+            opacity: 1,
+            y: 0,
+            transition: {
+                duration: reduceMotion ? 0 : 0.4,
+                ease: "easeOut" as const,
+            },
+        },
+    };
     const [selectedMonth, setSelectedMonth] = useState(() => {
         const current = getCurrentCalendarMonth();
 
@@ -96,9 +123,17 @@ function App() {
 
     return (
         <main className="min-h-screen bg-background px-4 py-6 sm:px-8 lg:px-12">
-            <div className="mx-auto max-w-6xl">
+            <motion.div
+                className="mx-auto max-w-6xl"
+                variants={pageVariants}
+                initial={reduceMotion ? "visible" : "hidden"}
+                animate="visible"
+            >
                 {/* Header */}
-                <header className="flex items-center justify-between border-b border-border pb-6">
+                <motion.header
+                    variants={sectionVariants}
+                    className="flex items-center justify-between border-b border-border pb-6"
+                >
                     <div className="flex items-center gap-3">
                         <div className="flex size-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
                             <Hourglass size={21} />
@@ -124,10 +159,13 @@ function App() {
                             {birthDateLabel}
                         </p>
                     </div>
-                </header>
+                </motion.header>
 
                 {/* Live Age Counter */}
-                <section className="py-12 text-center sm:py-16">
+                <motion.section
+                    variants={sectionVariants}
+                    className="py-12 text-center sm:py-16"
+                >
                     <p className="mb-3 text-sm font-medium uppercase tracking-[0.2em] text-primary">
                         Your life journey
                     </p>
@@ -138,8 +176,14 @@ function App() {
 
                     <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
                         {ageUnits.map((unit) => (
-                            <div
+                            <motion.div
                                 key={unit.label}
+                                whileHover={
+                                    reduceMotion
+                                        ? undefined
+                                        : { y: -4, scale: 1.02 }
+                                }
+                                transition={{ duration: 0.2 }}
                                 className="rounded-xl border border-border bg-card px-3 py-6 transition-colors hover:border-primary/40"
                             >
                                 <p
@@ -152,17 +196,17 @@ function App() {
                                 <p className="mt-2 text-xs font-medium uppercase tracking-wider text-muted-foreground">
                                     {unit.label}
                                 </p>
-                            </div>
+                            </motion.div>
                         ))}
                     </div>
 
                     <p className="mt-6 text-sm text-muted-foreground">
                         And the journey continues...
                     </p>
-                </section>
+                </motion.section>
 
                 {/* Lifetime Statistics */}
-                <section className="mb-12">
+                <motion.section variants={sectionVariants} className="mb-12">
                     <div className="mb-5">
                         <h2 className="text-xl font-semibold">
                             Your lifetime in numbers
@@ -197,10 +241,13 @@ function App() {
                             );
                         })}
                     </div>
-                </section>
+                </motion.section>
 
                 {/* Monthly Calendar */}
-                <section className="mb-12 rounded-xl border border-border bg-card p-5 sm:p-7">
+                <motion.section
+                    variants={sectionVariants}
+                    className="mb-12 rounded-xl border border-border bg-card p-5 sm:p-7"
+                >
                     <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                         <div>
                             <h2 className="text-xl font-semibold">
@@ -310,10 +357,13 @@ function App() {
                             );
                         })}
                     </div>
-                </section>
+                </motion.section>
 
                 {/* Footer */}
-                <footer className="flex flex-col items-center justify-between gap-3 border-t border-border py-6 text-xs text-muted-foreground sm:flex-row">
+                <motion.footer
+                    variants={sectionVariants}
+                    className="flex flex-col items-center justify-between gap-3 border-t border-border py-6 text-xs text-muted-foreground sm:flex-row"
+                >
                     <p>Life in Seconds — Make every second meaningful.</p>
 
                     <p className="flex items-center gap-1.5">
@@ -323,8 +373,8 @@ function App() {
                             className="fill-primary text-primary"
                         />
                     </p>
-                </footer>
-            </div>
+                </motion.footer>
+            </motion.div>
         </main>
     );
 }

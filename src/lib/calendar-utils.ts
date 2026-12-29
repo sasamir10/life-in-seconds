@@ -116,3 +116,34 @@ export function getCurrentCalendarMonth(
 
     return getCalendarMonthData(year, month, currentDate);
 }
+
+export function getAdjacentCalendarMonth(
+    year: number,
+    month: number,
+    monthOffset: number,
+): { year: number; month: number } {
+    if (
+        !Number.isInteger(year) ||
+        year < 1 ||
+        !Number.isInteger(month) ||
+        month < 1 ||
+        month > 12 ||
+        !Number.isInteger(monthOffset)
+    ) {
+        throw new Error("Invalid calendar month navigation parameters.");
+    }
+
+    const totalMonths = year * 12 + (month - 1) + monthOffset;
+
+    const nextYear = Math.floor(totalMonths / 12);
+    const nextMonth = (totalMonths % 12) + 1;
+
+    if (nextYear < 1) {
+        throw new Error("Calendar year must be greater than zero.");
+    }
+
+    return {
+        year: nextYear,
+        month: nextMonth,
+    };
+}

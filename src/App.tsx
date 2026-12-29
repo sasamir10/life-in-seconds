@@ -19,6 +19,7 @@ import {
     getCurrentCalendarMonth,
 } from "@/lib/calendar-utils";
 
+import { AnimatedNumber } from "@/components/counter/animated-number";
 import { formatDhakaDate, getBirthDate } from "@/lib/date-utils";
 import { motion, useReducedMotion } from "motion/react";
 
@@ -186,12 +187,11 @@ function App() {
                                 transition={{ duration: 0.2 }}
                                 className="rounded-xl border border-border bg-card px-3 py-6 transition-colors hover:border-primary/40"
                             >
-                                <p
+                                <AnimatedNumber
+                                    value={unit.value}
+                                    label={`${unit.value} ${unit.label}`}
                                     className="font-mono text-3xl font-semibold tabular-nums tracking-tight text-primary sm:text-4xl"
-                                    aria-label={`${unit.value} ${unit.label}`}
-                                >
-                                    {String(unit.value).padStart(2, "0")}
-                                </p>
+                                />
 
                                 <p className="mt-2 text-xs font-medium uppercase tracking-wider text-muted-foreground">
                                     {unit.label}
